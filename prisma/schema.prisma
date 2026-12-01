@@ -45,3 +45,16 @@ model User {
   gender      GenderType
   role        RoleType   @default(USER)
 }
+
+model Category {
+  id        Int           @id @default(autoincrement())
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  name      String        @unique
+  status    CategoryState @default(ACTIVE)
+}
+
+enum CategoryState {
+  ACTIVE
+  INACTIVE
+}
