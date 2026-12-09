@@ -1,0 +1,113 @@
+import { Request, Response } from "express";
+import { CreatePostInputType } from "../schemas/post/createPost.ts";
+import { AuthRequest } from "../middlewares/auth.ts";
+import { PostCreateInput, PostUpdateInput } from "../generated/prisma/models/Post.ts";
+import postService from "../services/postService.ts";
+import { UpdatePostInputType } from "../schemas/post/updatePost.ts";
+
+const createPost = async (req: AuthRequest, res: Response) => {
+    try {
+        // req.body 에서 내용을 꺼내서
+        const { categoryId, title, content, option1Text, option2Text }: CreatePostInputType =
+            req.body;
+        const user = req.user;
+        if (!user) {
+            res.status(401).json({ message: "로그인이 필요한 서비스입니다." });
+            return;
+        }
+
+        // 서비스에게 전달할 DB에 적을 내용을 재조립함
+
+        // 외부에서 전달받은 option1Text, option2Text는 undefined일 수 있음
+        // 재조립 하고 있는 postData는 DB에 쓸 내용  + undefined는 Javascript 전용 타입임
+        const postData: PostCreateInput = {
+            title,
+            content,
+            option1Text: option1Text ?? null,
+            option2Text: option2Text ?? null,
+            // 어떤 사용자가 이 글을 작성하려고 하는건지, 어떤 카테고리에 이 글을 작성하려고 하는건지
+            user: { connect: { id: user.id } },
+            category: { connect: { id: categoryId } },
+        };
+
+        // 서비스에게 요청
+        const result = await postService.createPost(postData);
+        res.status(201).json({
+            message: "게시글이 성공적으로 작성되었습니다.",
+            data: result,
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ message: "게시글 작성 중 서버 오류가 발생되었습니다." });
+    }
+};
+
+const updatePost = async (req: AuthRequest, res: Response) => {
+    try {
+        // 글 번호 꺼내고
+        const id = Number(req.params.id);
+        if (isNaN(id)) {
+            res.status(400).json({
+                message: "게시글 번호가 잘못 입력되었습니다.",
+            });
+            return;
+        }
+
+        // 사용자 정보 꺼내고
+        const user = req.user;
+        if (!user) {
+            res.status(401).json({
+                message: "로그인이 필요한 서비스입니다.",
+            });
+            return;
+        }
+
+        // 글 정보를 가져오고
+        const post = await postService.getPostById(id);
+        if (!post) {
+            res.status(404).json({
+                message: "수정하려는 게시글이 존재하지 않습니다.",
+            });
+            return;
+        }
+
+        // 이 사람 것이 맞는지 체크
+        if (post.userId !== user.id) {
+            res.status(403).json({
+                message: "게시글 수정에 대한 권한이 존재하지 않습니다.",
+            });
+            return;
+        }
+
+        // req.body 에서 입력값 꺼내고
+        // 서비스에게 보낼 update 재조립
+        const { title, content, option1Text, option2Text }: UpdatePostInputType = req.body;
+
+        const input: PostUpdateInput = {
+            title,
+            content,
+            option1Text: option1Text ?? null,
+            option2Text: option2Text ?? null,
+        };
+
+        // 서비스에게 보내고
+        const result = await postService.updatePost(id, input);
+        res.status(200).json({
+            message: "게시글 수정이 성공되었습니다.",
+            data: result,
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({
+            message: "게시글 수정 중 서버 에러가 발생되었습니다.",
+        });
+    }
+};
+
+const deletePost = async (req: AuthRequest, res: Response) => {};
+
+export default {
+    createPost,
+    updatePost,
+    deletePost,
+};
