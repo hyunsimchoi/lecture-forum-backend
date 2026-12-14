@@ -3,7 +3,24 @@ import prisma from "../config/prisma.ts";
 
 const getPostById = async (id: number) => {
     return await prisma.post.findUnique({
-        where: { id },
+        where: {
+            id,
+            deletedAt: null
+        },
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    nickname: true
+                }
+            },
+            category: {
+                select: {
+                    id: true,
+                    name: true,
+                }
+            }
+        }
     });
 };
 
@@ -19,10 +36,50 @@ const getPostList = async (categoryId: number | undefined, page: number, size: n
     const list = await prisma.post.findMany({
         where,
         orderBy: {
-            id: "desc"
+            id: "desc",
         },
         skip: (page - 1) * size,
         take: size,
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    nickname: true,
+                },
+            },
+            category: {
+                select: {
+                    id: true,
+                    name: true,
+                },
+            },
+        },
+    });
+
+    const total = await prisma.post.count({
+        where,
+    });
+
+    return {
+        page,
+        size,
+        list,
+        total,
+    };
+};
+
+const createPost = async (data: PostCreateInput) => {
+    return await prisma.post.create({
+        data,
+    });
+};
+
+const updatePost = async (id: number, data: PostUpdateInput) => {
+    return await prisma.post.update({
+        data,
+        where: {
+            id,
+        },
         include: {
             user: {
                 select: {
@@ -38,33 +95,7 @@ const getPostList = async (categoryId: number | undefined, page: number, size: n
             }
         }
     });
-
-    const total = await prisma.post.count({
-        where,
-    });
-
-    return {
-        page,
-        size,
-        list,
-        total,
-    }
-}
-
-const createPost = async (data: PostCreateInput) => {
-    return await prisma.post.create({
-        data,
-    });
 };
-
-const updatePost = async (id: number, data: PostUpdateInput) => {
-    return await prisma.post.update({
-        data,
-        where: {
-            id
-        }
-    });
-}
 
 export default {
     getPostById,
