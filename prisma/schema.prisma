@@ -50,9 +50,9 @@ model User {
   gender      GenderType
   role        RoleType   @default(USER)
 
-  posts   Post[] // User가 부모이고(1), Post가 자식(N)
-  votes   Vote[]
-  replies Reply[]
+  posts     Post[] // User가 부모이고(1), Post가 자식(N)
+  votes     Vote[]
+  replies   Reply[]
   inquiries Inquiry[]
 }
 
@@ -161,5 +161,15 @@ model Inquiry {
   userId Int
   user   User @relation(fields: [userId], references: [id])
 
-  @@index([userId]) // 내 문의 목록: WHERE userId = ?
+  @@index([userId])
+}
+
+model Notice {
+  id        Int       @id @default(autoincrement())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime?
+  deletedAt DateTime?
+  title     String
+  content   String    @db.Text
+  views     Int       @default(0)
 }
