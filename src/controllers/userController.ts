@@ -23,11 +23,15 @@ import PasswordUtility from "../utils/password/passwordUtility.ts";
 // 컨트롤러 계층은 프로그램 내부에서 데이터를 조작하는 1차 일꾼
 
 const getMe = (req: AuthRequest, res: Response) => {
+    // 이대로 전달을 하면, req.user에 password 항목이 있으니 이게 문제가 되지 않느냐
+    if (!req.user) return;
+    const { password, ...data } = req.user;
+
     res.status(200).json({
         message: "토큰이 정상적으로 확인되었습니다.",
-        data: req.user,
+        data,
     });
-};
+}
 
 const createUser = async (req: Request, res: Response) => {
     // 1. 프론트엔드에서 보내온 정보를 편지에서 읽고
