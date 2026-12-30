@@ -22,26 +22,11 @@ import PasswordUtility from "../utils/password/passwordUtility.ts";
 
 // 컨트롤러 계층은 프로그램 내부에서 데이터를 조작하는 1차 일꾼
 
-const getMe = async (req: AuthRequest, res: Response) => {
-    try {
-        const user = req.user;
-        if (!user) {
-            return res.status(401).json({
-                message: "로그인이 필요한 서비스입니다.",
-            });
-        }
-        const userId = user.id;
-
-        const result = await userService.getUserById(userId);
-        res.status(200).json({
-            message: "사용자 정보 조회가 완료되었습니다.",
-            data: result,
-        });
-    } catch (error) {
-        res.status(500).json({
-            message: "사용자 정보 조회에 실패되었습니다.",
-        });
-    }
+const getMe = (req: AuthRequest, res: Response) => {
+    res.status(200).json({
+        message: "토큰이 정상적으로 확인되었습니다.",
+        data: req.user,
+    });
 };
 
 const createUser = async (req: Request, res: Response) => {
